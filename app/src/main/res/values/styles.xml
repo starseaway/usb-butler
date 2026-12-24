@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 列表分区标题，使用加粗的主文字色 -->
+    <style name="Widget.UsbButler.SectionTitle" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/sp_16</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 设备详情、数量和权限状态使用的辅助文字 -->
+    <style name="Widget.UsbButler.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">@dimen/sp_12</item>
+    </style>
+
+    <!-- 可点击 TextView 的通用排版和触摸区域 -->
+    <style name="Widget.UsbButler.Action" parent="">
+        <item name="android:paddingStart">@dimen/dp_12</item>
+        <item name="android:paddingTop">@dimen/dp_8</item>
+        <item name="android:paddingEnd">@dimen/dp_12</item>
+        <item name="android:paddingBottom">@dimen/dp_8</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">@dimen/sp_13</item>
+    </style>
+
+    <!-- 刷新等次要操作，使用透明底色和圆角波纹 -->
+    <style name="Widget.UsbButler.TextButton" parent="Widget.UsbButler.Action">
+        <item name="android:background">@drawable/ripple_text_10dp</item>
+        <item name="android:textColor">@color/action_color</item>
+    </style>
+</resources>

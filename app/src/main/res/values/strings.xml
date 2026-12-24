@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用名称、标题栏和版本 -->
+    <string name="app_name">UsbButler</string>
+    <string name="app_subtitle">Android USB 设备管理与通信</string>
+    <string name="version_format">v%1$s</string>
+
+    <!-- USB Host 能力与通用标识 -->
+    <string name="host_title">USB Host</string>
+    <string name="host_supported">当前设备支持 USB Host</string>
+    <string name="host_unsupported">当前设备不支持 USB Host</string>
+    <string name="label_usb">USB</string>
+
+    <!-- 设备列表标题、数量、刷新与空状态 -->
+    <string name="device_section">已接入设备</string>
+    <string name="device_count">%1$d 个设备</string>
+    <string name="refresh">刷新</string>
+    <string name="refresh_done">设备列表已刷新</string>
+    <string name="device_list_failed">设备列表更新失败：%1$s</string>
+    <string name="empty_title">暂未发现 USB 设备</string>
+    <string name="empty_hint">接入 USB 设备后，设备信息会自动显示在这里</string>
+
+    <!-- 设备条目信息与访问权限 -->
+    <string name="vid_pid_format">VID %1$04X  ·  PID %2$04X</string>
+    <string name="device_meta_format">设备类型：%1$s  ·  接口：%2$d 个</string>
+    <string name="permission_granted">USB 访问权限已授予</string>
+    <string name="permission_required">需要 USB 访问权限</string>
+    <string name="request_permission">申请 USB 权限</string>
+    <string name="permission_failed">权限申请失败：%1$s</string>
+
+    <!-- 设备连接操作与结果反馈 -->
+    <string name="connect_device">连接设备</string>
+    <string name="disconnect">断开连接</string>
+    <string name="connecting_to">正在连接 %1$s…</string>
+    <string name="connected_to">已连接 %1$s</string>
+    <string name="disconnected_from">已断开 %1$s</string>
+    <string name="connection_failed">连接失败：%1$s</string>
+
+    <!-- USB 设备与接口类别名称 -->
+    <string name="type_audio">音频设备</string>
+    <string name="type_communication">通信设备</string>
+    <string name="type_hid">人机接口设备</string>
+    <string name="type_physical">物理设备</string>
+    <string name="type_image">图像设备</string>
+    <string name="type_printer">打印设备</string>
+    <string name="type_storage">存储设备</string>
+    <string name="type_hub">USB 集线器</string>
+    <string name="type_cdc_data">CDC 数据设备</string>
+    <string name="type_smart_card">智能卡设备</string>
+    <string name="type_security">内容安全设备</string>
+    <string name="type_video">视频设备</string>
+    <string name="type_wireless">无线控制器</string>
+    <string name="type_misc">复合设备</string>
+    <string name="type_app_specific">应用专用设备</string>
+    <string name="type_vendor_specific">厂商自定义设备</string>
+    <string name="type_unknown">未知设备</string>
+</resources>
