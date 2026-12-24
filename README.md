@@ -4,6 +4,7 @@
   <img src="usb-butler-logo.svg" width="500" alt="UsbButler 项目标识">
 </div>
 
+![Version](https://img.shields.io/badge/version-1.0-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 ![API](https://img.shields.io/badge/API-19%2B-brightgreen)
 
