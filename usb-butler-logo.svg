@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="240" viewBox="0 0 600 240">
+    <title>UsbButler</title>
+    <desc>A teal USB plug above a rounded UsbButler wordmark on a transparent background.</desc>
+
+    <!-- GitHub 点星提示 -->
+    <g transform="translate(22 17)" font-family="Arial, Helvetica, sans-serif" font-size="14">
+        <path d="M0 18a19 19 0 0 1 38 0Z" fill="#249E94" />
+        <path d="m9 6-4-5m24 5 4-5" fill="none" stroke="#249E94" stroke-width="2.5" stroke-linecap="round" />
+        <circle cx="11" cy="12" r="1.5" fill="#153D50" />
+        <circle cx="27" cy="12" r="1.5" fill="#153D50" />
+        <text x="49" y="13" fill="#197E78">Give us a</text>
+        <path d="m116 1 2 4 4.5.6-3.2 3.1.8 4.4-4.1-2.1-4 2.1.8-4.4-3.2-3.1 4.4-.6Z" fill="#EAB437" />
+        <text x="128" y="13" fill="#197E78">on GitHub!</text>
+    </g>
+
+    <!-- USB 插头和数据线 -->
+    <g transform="translate(300 97) rotate(-12)">
+        <path d="M-29 0h-33c-16 0-18 21-3 25l15 4c10 3 12 11 7 18"
+            fill="none" stroke="#76CEC1" stroke-width="7" stroke-linecap="round" />
+        <rect x="-43" y="-10" width="17" height="20" rx="5" fill="#246773" />
+        <rect x="16" y="-21" width="45" height="42" rx="7" fill="#DAF1EF" stroke="#39998E" stroke-width="3" />
+        <rect x="42" y="-12" width="9" height="7" rx="2" fill="#4C9C9A" />
+        <rect x="42" y="5" width="9" height="7" rx="2" fill="#4C9C9A" />
+        <rect x="-34" y="-30" width="67" height="60" rx="14" fill="#249E94" stroke="#197E78" stroke-width="2" />
+        <path d="M-24-21h16" fill="none" stroke="#7BDBCB" stroke-width="3" stroke-linecap="round" />
+        <path d="M-15 0H16m-10 0-7-9h-8m12 9-6 9h-5" fill="none" stroke="#E7FAF6"
+            stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="m15-4 6 4-6 4Z" fill="#E7FAF6" />
+        <circle cx="-13" cy="-9" r="3" fill="#E7FAF6" />
+        <rect x="-12" y="6" width="6" height="6" rx="1" fill="#E7FAF6" />
+        <circle cx="-18" cy="0" r="3.8" fill="#E7FAF6" />
+    </g>
+    <g stroke="#7BCEC3" stroke-width="3" stroke-linecap="round">
+        <path d="m367 68 9-10m-2 20 14-4m-12 15 10 2" />
+    </g>
+
+    <!-- 矢量字标，保持圆润笔触 -->
+    <g transform="translate(109 154)" fill="none" stroke-width="11"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g stroke="#2C918B">
+            <path d="M3 4 2 31c-1 14 6 22 19 22 13 0 20-9 20-23l1-27" />
+            <path d="M81 23c-8-5-24-6-25 4-1 9 26 5 26 16 0 10-17 12-28 7" />
+            <path d="M98 1 96 52m2-25c4-6 10-8 16-8 9 0 15 7 15 17 0 10-6 17-15 17-7 0-13-3-17-8" />
+        </g>
+        <g stroke="#3EAAA0">
+            <path d="M150 52 152 3h15c12 0 19 4 19 12 0 8-7 13-17 13h-17m15 0c15 0 23 4 23 13 0 9-8 13-21 13h-19" />
+            <path d="m206 21-1 18c-1 9 3 14 11 14 9 0 16-6 19-12m1-20-1 32" />
+            <path d="m257 9-2 31c0 11 5 15 15 11m-23-30 24-1" />
+            <path d="m289 1-2 44c0 7 3 9 8 7" />
+            <path d="M309 35h31c1-10-5-16-14-16-10 0-18 7-18 17 0 11 8 17 18 17 5 0 10-1 14-4" />
+            <path d="m357 21-1 32m1-20c5-10 12-14 24-13" />
+        </g>
+    </g>
+</svg>
