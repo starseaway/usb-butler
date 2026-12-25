@@ -65,9 +65,7 @@ implementation 'com.github.starseaway:usb-butler:1.0'
 ```
 
 ```kotlin
-dependencies {
-    implementation("com.github.starseaway:usb-butler:1.0")
-}
+implementation("com.github.starseaway:usb-butler:1.0")
 ```
 
 ### 3. 初始化
@@ -194,6 +192,19 @@ val bytes = tree.read("upgrade/config.json")
 `isMassStorageDevice(device)` 根据 USB 类别识别设备。
 
 Android 公共 API 无法可靠地将 `UsbDevice` 与 `StorageVolume` 一一对应，目录读写以用户授予的树 URI 为准。
+
+需要直接访问指定 U 盘时，先取得 USB 设备权限。从工作线程调用 `UsbButler.takeOverDrive(device)`，接管存储接口并打开首个可用的 FAT32 分区。文件路径相对于分区根目录，关闭会话会释放 U 盘。
+
+```kotlin
+UsbButler.takeOverDrive(device).use { drive ->
+    drive.write("/UsbButler/read-write-demo.txt", textBytes)
+    val content = drive.read("/UsbButler/read-write-demo.txt")
+}
+```
+
+接管允许在必要时断开内核存储驱动，应先确认系统已停止读写该盘。库只在获取存储接口失败时重试，一次接管最多尝试 5 次，每次失败都先关闭本次连接。另一应用仍持有接口时，需要由该应用释放。需要保留内核驱动时，可以调用 `UsbButler.openDrive(device)`。 [Android USB 接口获取实现](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/jni/android_hardware_UsbDeviceConnection.cpp)
+
+在示例应用中，给 USB 存储设备授权后点击「接管 U 盘」。成功后可打开「U 盘文件读写」弹窗。写入《世说新语》摘录时会覆盖固定路径中的同名示例文件。用完点击「释放 U 盘」，示例退到后台时也会释放。
 
 #### U 盘文件系统兼容性
 
