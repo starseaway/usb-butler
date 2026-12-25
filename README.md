@@ -34,6 +34,32 @@ UsbButler 是一个 Android USB 设备管理与通信库。
 - **设备通信**　支持接口声明与释放、设备配置切换，以及 Bulk、Control 和基于 `UsbRequest` 的 Bulk / Interrupt 传输。
 - **存储访问**　直接读写 FAT32 分区，也可以监听可移除存储卷，通过系统授权的目录读写、复制、移动、导入和导出文件。
 
+### 示例应用
+
+[下载 UsbButler 1.1.0 示例 APK](app/release/app-release.apk?raw=true)
+
+示例展示了接管 FAT32 U 盘、写入《世说新语》摘录并读回文本的过程。
+
+<p align="center">
+  <a href="readme/img/step_2.png"><img src="readme/img/step_2.png" width="220" alt="接管成功后显示文件读写和释放 U 盘按钮"></a>
+  <a href="readme/img/step_5.png"><img src="readme/img/step_5.png" width="220" alt="从 U 盘读回《世说新语》摘录"></a>
+</p>
+
+<details>
+<summary>查看更多操作截图</summary>
+
+<p align="center">
+  <a href="readme/img/step_1.png"><img src="readme/img/step_1.png" width="180" alt="授予 USB 访问权限后可接管 U 盘"></a>
+  <a href="readme/img/step_3.png"><img src="readme/img/step_3.png" width="180" alt="打开文件读写弹窗，可写入或读取文本"></a>
+</p>
+
+<p align="center">
+  <a href="readme/img/step_4.png"><img src="readme/img/step_4.png" width="180" alt="写入完成后显示写入的字节数"></a>
+  <a href="readme/img/step_6.png"><img src="readme/img/step_6.png" width="180" alt="在读回的文本中滚动查看《世说新语》摘录"></a>
+</p>
+
+</details>
+
 ## 二、SDK 适用范围
 
 | 项目             | 要求              |
@@ -213,8 +239,9 @@ UsbButler.takeOverDrive(device).use { drive ->
 
 [Android USB 接口获取实现](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/jni/android_hardware_UsbDeviceConnection.cpp)
 
-在示例应用中，授予 USB 访问权限后，点击「接管 U 盘」。接管成功后，点击「U 盘文件读写」打开弹窗，
-即可将《世说新语》摘录写入固定路径，或读取已写入的文本。再次写入会覆盖同名文件。
+在示例应用中，点击「接管 U 盘」成功后，再点击「文件读写」打开弹窗，即可将《世说新语》摘录写入固定路径，或读取已写入的文本。
+
+再次写入会覆盖同名文件。
 
 用完后，点击「释放 U 盘」。应用退到后台时也会自动释放。
 
