@@ -23,7 +23,7 @@ import java.io.File
 /**
  * 系统存储卷监听及 Storage Access Framework 文件访问入口
  *
- * 普通应用不能主动挂载或卸载卷，也不能保证获得真实文件路径；文件操作必须使用用户授权的树 [Uri]。
+ * 系统挂载卷的目录访问通过用户授权的树 [Uri] 进行。
  *
  * @property context 应用上下文
  *

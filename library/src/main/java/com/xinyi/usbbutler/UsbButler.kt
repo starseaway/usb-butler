@@ -16,6 +16,7 @@ import com.xinyi.usbbutler.monitor.listener.UsbDeviceChangeListener
 import com.xinyi.usbbutler.permission.UsbPermission
 import com.xinyi.usbbutler.permission.UsbPermissionListener
 import com.xinyi.usbbutler.storage.UsbStorageManager
+import com.xinyi.usbbutler.storage.drive.UsbDrive
 
 /**
  * USB 设备查询、监听、权限、连接和存储的统一入口
@@ -280,6 +281,37 @@ object UsbButler {
         checkInitialized()
         return UsbConnection.open(mUsbManager, device, mConfig.transferChunkSize)
     }
+
+    /**
+     * 打开 USB 存储设备的 FAT32 文件访问会话
+     *
+     * 使用首个可用的 FAT32 分区。应在工作线程调用，用完关闭会话以释放接口。
+     *
+     * @param device 已授权的 USB 存储设备
+     * @param force 是否按 [takeOverDrive] 的方式接管存储接口
+     * @return USB 文件访问会话
+     * @throws UsbException 打开设备、取得存储接口或初始化文件系统失败时抛出
+     */
+    @JvmStatic
+    @JvmOverloads
+    @Throws(UsbException::class)
+    fun openDrive(device: UsbDevice, force: Boolean = false): UsbDrive {
+        return if (force) takeOverDrive(device) else UsbDrive.open(open(device), force = false)
+    }
+
+    /**
+     * 接管指定 U 盘并打开 FAT32 文件访问会话
+     *
+     * 只有取得存储接口失败时才会短暂重试。接管允许断开内核存储驱动，应先停止系统对该盘的读写。
+     * 在工作线程调用，用完关闭会话以释放接口。
+     *
+     * @param device 已授权的 USB 存储设备
+     * @return 已接管的 U 盘文件访问会话
+     * @throws UsbException 打开设备、接管接口或初始化 FAT32 分区失败时抛出
+     */
+    @JvmStatic
+    @Throws(UsbException::class)
+    fun takeOverDrive(device: UsbDevice): UsbDrive = UsbDrive.takeOver { open(device) }
 
     /**
      * 获取 USB 设备描述快照

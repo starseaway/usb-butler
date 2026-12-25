@@ -64,4 +64,5 @@ publishing {
 dependencies {
     implementation libs.androidx.core.runtime
     implementation libs.androidx.documentfile
+    implementation libs.libaums.core
 }

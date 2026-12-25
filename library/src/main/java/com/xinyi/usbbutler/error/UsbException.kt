@@ -54,6 +54,15 @@ sealed class UsbException(message: String, cause: Throwable? = null) : Exception
     class InterfaceClaimFailed(val interfaceId: Int) : UsbException("Unable to claim USB interface: $interfaceId")
 
     /**
+     * 系统未授予 USB 存储接口的独占访问权
+     *
+     * @property deviceId 目标设备标识
+     * @param cause 系统拒绝声明接口的异常
+     */
+    class StorageInterfaceBusy(val deviceId: UsbDeviceId, cause: Throwable) :
+        UsbException("Unable to claim USB mass storage interface: $deviceId", cause)
+
+    /**
      * USB 数据传输失败
      *
      * @param message 失败说明
