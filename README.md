@@ -213,9 +213,10 @@ UsbButler.takeOverDrive(device).use { drive ->
 
 [Android USB 接口获取实现](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/jni/android_hardware_UsbDeviceConnection.cpp)
 
-在示例应用中，给 USB 存储设备授权后点击「接管 U 盘」。成功后可打开「U 盘文件读写」弹窗。
-写入《世说新语》摘录时会覆盖固定路径中的同名示例文件。
-用完点击「释放 U 盘」，示例退到后台时也会释放。
+在示例应用中，授予 USB 访问权限后，点击「接管 U 盘」。接管成功后，点击「U 盘文件读写」打开弹窗，
+即可将《世说新语》摘录写入固定路径，或读取已写入的文本。再次写入会覆盖同名文件。
+
+用完后，点击「释放 U 盘」。应用退到后台时也会自动释放。
 
 #### 访问用户授权的目录
 
