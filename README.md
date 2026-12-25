@@ -4,7 +4,7 @@
   <img src="usb-butler-logo.svg" width="500" alt="UsbButler 项目标识">
 </div>
 
-![Version](https://img.shields.io/badge/version-1.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 ![API](https://img.shields.io/badge/API-19%2B-brightgreen)
 
@@ -20,11 +20,11 @@ UsbButler 是一个 Android USB 设备管理与通信库。
 
 连接打开后，可通过 `connection.transfer` 与设备收发数据。
 
-如果只是想读写 U 盘里的文件，可以用 `UsbButler.storage()`。
+**U 盘直接读写仅支持 FAT32。** 取得 USB 设备权限后，
+可以通过 `UsbButler.takeOverDrive(device)` 读写指定 U 盘上的固定路径。
 
-先在 Android 系统文件选择器中选择 U 盘目录并授权，之后就能查看目录、读取文件或写入数据。
-如果只是想读写 U 盘里的文件，可以用 `UsbButler.storage()`。
-不同格式的 U 盘能否访问，见 [U 盘文件系统兼容性](#u-盘文件系统兼容性)。
+需要由用户选择目录时，可以通过 `UsbButler.storage()` 访问系统文件选择器授权的目录。
+这种方式支持的文件系统由 Android 设备决定，见 [U 盘文件系统兼容性](#u-盘文件系统兼容性)。
 
 ### 核心能力
 
@@ -32,15 +32,15 @@ UsbButler 是一个 Android USB 设备管理与通信库。
 - **插拔监听**　返回初始设备列表及后续插拔变化，支持多个监听器各自设置过滤条件，让每个监听器只关注自己关心的设备。
 - **权限申请**　按需向系统申请某个 USB 设备的访问权限。同一设备的待处理申请共用一次系统授权，结果在主线程回调。
 - **设备通信**　支持接口声明与释放、设备配置切换，以及 Bulk、Control 和基于 `UsbRequest` 的 Bulk / Interrupt 传输。
-- **存储访问**　监听系统可见的可移除存储卷，通过已授权的目录 URI 读写、复制、移动、导入和导出文件。
+- **存储访问**　直接读写 FAT32 分区，也可以监听可移除存储卷，通过系统授权的目录读写、复制、移动、导入和导出文件。
 
 ## 二、SDK 适用范围
 
-| 项目             | 要求                        |
-|------------------|-----------------------------|
-| Min SDK          | 19（Android 4.4）           |
-| JVM Target       | 1.8                         |
-| 项目 Kotlin 版本 | 1.9.25                      |
+| 项目             | 要求              |
+|------------------|-------------------|
+| Min SDK          | 19（Android 4.4） |
+| JVM Target       | 1.8               |
+| 项目 Kotlin 版本 | 1.9.25            |
 
 ## 三、集成方式
 
@@ -61,11 +61,11 @@ maven { url = uri("https://jitpack.io") }
 在 `build.gradle`（Module 级）中添加依赖：
 
 ```groovy
-implementation 'com.github.starseaway:usb-butler:1.0'
+implementation 'com.github.starseaway:usb-butler:1.1.0'
 ```
 
 ```kotlin
-implementation("com.github.starseaway:usb-butler:1.0")
+implementation("com.github.starseaway:usb-butler:1.1.0")
 ```
 
 ### 3. 初始化
@@ -84,7 +84,8 @@ class App : Application() {
 }
 ```
 
-需要全局筛选设备或调整默认 Bulk 写入分块大小时，用 `UsbButler.builder()` 设置 `setDeviceFilter()` 或 `setTransferChunkSize()`，再调用 `UsbButler.init(this, config)`。
+需要全局筛选设备或调整默认 Bulk 写入分块大小时，用 `UsbButler.builder()`
+设置 `setDeviceFilter()` 或 `setTransferChunkSize()`， 再调用 `UsbButler.init(this, config)`。
 
 ## 四、快速开始
 
@@ -112,13 +113,20 @@ if (UsbButler.isUsbHostSupported()) {
 UsbButler.unregisterDeviceChangeListener(deviceListener)
 ```
 
-注册、注销和 `refreshDevices()` 都可以从任意线程调用。注册和刷新提交到主线程执行，后台发起的注销也在主线程完成。首次回调提供当前设备列表，后续回调同时提供最新列表和本次插拔事件。注销生效后，当前注册尚未执行的回调会被丢弃。最后一个监听器注销时，库会注销 USB 广播接收器。
+首次回调提供当前设备列表，后续回调同时提供最新列表和本次插拔事件。
 
-需要处理广播注册或列表刷新失败时，可以在注册时传入 `onError`，错误在主线程回调。Android 设备不支持 USB Host 时，注册入口会同步抛出 `UsbException.HostNotSupported`。只需要立即读取设备列表时，可以同步调用 `devices()`。
+注销生效后，当前注册尚未执行的回调会被丢弃。
+最后一个监听器注销时，库会注销 USB 广播接收器。
+
+需要处理广播注册或列表刷新失败时，可以在注册时传入 `onError`，错误在主线程回调。
+Android 设备不支持 USB Host 时，注册入口会同步抛出 `UsbException.HostNotSupported`。
+只需要立即读取设备列表时，可以同步调用 `devices()`。
 
 ### 2. 申请设备权限
 
-业务决定何时申请权限。`requestPermission()` 和 `unregisterPermissionListener()` 可以从任意线程调用，授权结果在主线程交付。
+业务决定何时申请权限。
+
+`requestPermission()` 和 `unregisterPermissionListener()` 可以从任意线程调用， 授权结果在主线程交付。
 
 ```kotlin
 import com.xinyi.usbbutler.models.UsbResult
@@ -143,7 +151,9 @@ UsbButler.unregisterPermissionListener(permissionListener)
 
 确认授权后，在业务工作线程打开设备和执行读写。
 
-根据设备协议选择接口和端点，下面的 `usbInterface` 和 `bulkInEndpoint` 是已选好的接口和 Bulk IN 端点。
+根据设备协议选择接口和端点。
+
+下面的 `usbInterface` 和 `bulkInEndpoint` 是已选好的接口和 Bulk IN 端点。
 
 ```kotlin
 UsbButler.open(device).use { connection ->
@@ -159,11 +169,11 @@ UsbButler.open(device).use { connection ->
 }
 ```
 
-| 读写入口                       | 什么时候用                                                                                       |
-|--------------------------------|--------------------------------------------------------------------------------------------------|
-| `connection.transfer.bulk`     | 用来收发设备数据。一次要发的数据较多时，可以分块写入。设备会主动上报时，可以持续读取，按需停止。 |
-| `connection.transfer.control`  | 用来查询设备状态、设置参数，或发送设备协议规定的控制命令。                                       |
-| `connection.transfer.requests` | 用来在 Bulk 或 Interrupt 端点上提交一次传输请求。调用会等待结果，等待期间可以取消这次请求。      |
+| 读写入口                       | 什么时候用                                        |
+|--------------------------------|---------------------------------------------------|
+| `connection.transfer.bulk`     | 收发设备数据，支持分块写入和可停止的持续读取。    |
+| `connection.transfer.control`  | 查询设备状态、设置参数或发送控制命令。            |
+| `connection.transfer.requests` | 提交一次 Bulk 或 Interrupt 传输，等待期间可取消。 |
 
 每次 `open(device)` 都会打开独立连接。
 
@@ -171,9 +181,46 @@ UsbButler.open(device).use { connection ->
 
 Android 8.0 以下的 `UsbRequest` 使用系统无超时的 `requestWait()`。
 
-### 4. 访问 U 盘目录
+### 4. 读写 U 盘文件
 
-使用 `ACTION_OPEN_DOCUMENT_TREE` 让用户选取 U 盘目录。获得树 URI 后保存访问授权，在工作线程执行文件操作。
+#### 直接读写指定 U 盘（仅 FAT32）
+
+可用 `UsbButler.isMassStorageDevice(device)` 识别 USB 存储设备。
+该方法只识别 USB 设备类别。接口协议和文件系统在打开会话时检查。
+
+取得 USB 设备权限后，在工作线程调用 `UsbButler.takeOverDrive(device)`，
+接管 U 盘并访问首个可用的 FAT32 分区。`UsbButler.openDrive(device)` 同样仅支持 FAT32。
+
+直接读写时，应用可以指定分区根目录下的固定路径，用户无需手动选择目录。
+
+```kotlin
+UsbButler.takeOverDrive(device).use { drive ->
+    val path = "/UsbButler/read-write-demo.txt"
+    drive.write(path, textBytes)
+    val content = drive.read(path)
+}
+```
+
+写入时会自动创建缺失的父目录并覆盖同名文件。
+离开 `use` 代码块时，库会关闭会话并释放存储接口。
+
+接管前请确认系统已停止读写该盘。接管允许在必要时断开内核存储驱动。
+
+库只在获取存储接口失败时重试，一次接管最多尝试 5 次，每次失败都先关闭本次连接。
+另一应用仍持有接口时，需要由该应用释放。
+
+需要保留内核驱动时，可以调用 `UsbButler.openDrive(device)`。
+
+[Android USB 接口获取实现](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/jni/android_hardware_UsbDeviceConnection.cpp)
+
+在示例应用中，给 USB 存储设备授权后点击「接管 U 盘」。成功后可打开「U 盘文件读写」弹窗。
+写入《世说新语》摘录时会覆盖固定路径中的同名示例文件。
+用完点击「释放 U 盘」，示例退到后台时也会释放。
+
+#### 访问用户授权的目录
+
+使用 `ACTION_OPEN_DOCUMENT_TREE` 让用户选取 U 盘目录。
+获得目录 URI 后保存访问授权，在工作线程执行文件操作。
 
 ```kotlin
 val tree = UsbButler.storage().persistTreePermission(treeUri)
@@ -183,50 +230,38 @@ tree.write("upgrade/config.json", jsonBytes)
 val bytes = tree.read("upgrade/config.json")
 ```
 
-监听可移除存储卷时，通过 `storage().observeVolumes(listener)` 订阅，再调用 `storage().start()`。
-
+通过 `storage().observeVolumes(listener)` 订阅可移除存储卷，再调用 `storage().start()` 开始监听。
 用完关闭订阅句柄并调用 `storage().stop()`。
 
 卷目录、容量和剩余空间取决于系统版本及实际访问权限。
 
-`isMassStorageDevice(device)` 根据 USB 类别识别设备。
-
-Android 公共 API 无法可靠地将 `UsbDevice` 与 `StorageVolume` 一一对应，目录读写以用户授予的树 URI 为准。
-
-需要直接访问指定 U 盘时，先取得 USB 设备权限。从工作线程调用 `UsbButler.takeOverDrive(device)`，接管存储接口并打开首个可用的 FAT32 分区。文件路径相对于分区根目录，关闭会话会释放 U 盘。
-
-```kotlin
-UsbButler.takeOverDrive(device).use { drive ->
-    drive.write("/UsbButler/read-write-demo.txt", textBytes)
-    val content = drive.read("/UsbButler/read-write-demo.txt")
-}
-```
-
-接管允许在必要时断开内核存储驱动，应先确认系统已停止读写该盘。库只在获取存储接口失败时重试，一次接管最多尝试 5 次，每次失败都先关闭本次连接。另一应用仍持有接口时，需要由该应用释放。需要保留内核驱动时，可以调用 `UsbButler.openDrive(device)`。 [Android USB 接口获取实现](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/jni/android_hardware_UsbDeviceConnection.cpp)
-
-在示例应用中，给 USB 存储设备授权后点击「接管 U 盘」。成功后可打开「U 盘文件读写」弹窗。写入《世说新语》摘录时会覆盖固定路径中的同名示例文件。用完点击「释放 U 盘」，示例退到后台时也会释放。
+目录读写以用户授予的目录 URI 为准。
 
 #### U 盘文件系统兼容性
 
-只要 Android 能挂载 U 盘，并且系统文件选择器允许授权盘中的目录，UsbButler 就可以通过 SAF 访问该目录。
+**直接读写仅支持 FAT32 分区**，并要求设备提供 SCSI Bulk-Only Transport 存储接口。
+exFAT、NTFS、ext4 等格式请通过下方的系统目录授权方式访问，前提是设备支持该格式。
 
-能否写入取决于系统的挂载状态和用户授予的权限。
+**系统目录授权（SAF）** 由 Android 挂载并解析文件系统。
+系统需要能挂载 U 盘并在文件选择器中开放目录，写入还需要获得相应权限。
 
 [Android 存储访问框架](https://developer.android.com/guide/topics/providers/document-provider)
 
-| 文件系统      | 兼容性                                                                                                                        |
-|---------------|-------------------------------------------------------------------------------------------------------------------------------|
-| FAT32         | Android 可移除存储的常见格式。系统以 vfat 挂载后，可以通过已授权的目录访问。                                                  |
-| exFAT         | 取决于设备的 Android 系统是否包含 exFAT 支持。系统成功挂载后，可以通过已授权的目录访问。                                      |
-| NTFS、ext4 等 | AOSP 的公共存储卷默认挂载流程只处理 vfat 和 exFAT。其他格式能否使用，取决于设备厂商是否提供挂载支持，并向文件选择器开放目录。 |
+| 文件系统      | 通过 SAF 访问的条件                            |
+|---------------|------------------------------------------------|
+| FAT32         | 系统可以用 vfat 挂载并开放目录。               |
+| exFAT         | 设备的 Android 系统支持 exFAT 挂载并开放目录。 |
+| NTFS、ext4 等 | 设备厂商支持挂载并向文件选择器开放目录。       |
+
+AOSP 的公共存储卷默认挂载流程只处理 vfat 和 exFAT。
 
 [AOSP 公共存储卷挂载实现](https://android.googlesource.com/platform/system/vold/+/refs/heads/main/model/PublicVolume.cpp)
 
 ## 五、项目结构
 
-| 模块                 | 用途                                             |
-|----------------------|--------------------------------------------------|
-| [`library`](library) | USB 设备发现、监听、授权、连接、读写和存储访问   |
-| [`app`](app)         | 示例应用，演示设备列表、权限申请及打开和关闭连接 |
+| 模块                 | 用途                                                      |
+|----------------------|-----------------------------------------------------------|
+| [`library`](library) | USB 设备发现、监听、授权、连接、读写和存储访问            |
+| [`app`](app)         | 示例应用，演示设备列表、权限申请、设备连接和 U 盘文件读写 |
 
 设备未接入、权限不足、连接失败和传输失败等操作错误可通过 `UsbException` 的对应类型处理。
