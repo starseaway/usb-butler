@@ -4,7 +4,7 @@
   <img src="usb-butler-logo.svg" width="500" alt="UsbButler 项目标识">
 </div>
 
-![Version](https://img.shields.io/badge/version-1.1.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.1-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 ![API](https://img.shields.io/badge/API-19%2B-brightgreen)
 
@@ -87,11 +87,11 @@ maven { url = uri("https://jitpack.io") }
 在 `build.gradle`（Module 级）中添加依赖：
 
 ```groovy
-implementation 'com.github.starseaway:usb-butler:1.1.0'
+implementation 'com.github.starseaway:usb-butler:1.1.1'
 ```
 
 ```kotlin
-implementation("com.github.starseaway:usb-butler:1.1.0")
+implementation("com.github.starseaway:usb-butler:1.1.1")
 ```
 
 ### 3. 初始化
