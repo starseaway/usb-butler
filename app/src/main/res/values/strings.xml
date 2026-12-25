@@ -20,6 +20,17 @@
     <string name="empty_title">暂未发现 USB 设备</string>
     <string name="empty_hint">接入 USB 设备后，设备信息会自动显示在这里</string>
 
+    <!-- U 盘示例弹窗与文件读写反馈 -->
+    <string name="drive_sample_title">文件读写</string>
+    <string name="drive_sample_hint">读写内容为《世说新语》摘录。</string>
+    <string name="drive_close">关闭</string>
+    <string name="drive_write">写入文本</string>
+    <string name="drive_read">读取文本</string>
+    <string name="drive_sample_running">正在访问 U 盘…</string>
+    <string name="drive_write_done">已写入 %1$d 字节</string>
+    <string name="drive_read_done">已读回 %1$d 字节</string>
+    <string name="drive_sample_failed">U 盘文件读写失败：%1$s</string>
+
     <!-- 设备条目信息与访问权限 -->
     <string name="vid_pid_format">VID %1$04X  ·  PID %2$04X</string>
     <string name="device_meta_format">设备类型：%1$s  ·  接口：%2$d 个</string>
@@ -30,11 +41,23 @@
 
     <!-- 设备连接操作与结果反馈 -->
     <string name="connect_device">连接设备</string>
+    <string name="drive_takeover">接管 U 盘</string>
+    <string name="drive_taking_over">正在接管</string>
+    <string name="drive_taken_over">已接管 U 盘</string>
+    <string name="drive_release">释放 U 盘</string>
+    <string name="drive_releasing">正在释放</string>
+    <string name="drive_released">已释放 U 盘</string>
+    <string name="drive_interface_busy">多次尝试后仍无法取得 U 盘接口。如果另一应用正在使用该盘，请先在那个应用中释放 U 盘，再重试。</string>
+    <string name="drive_takeover_failed">接管 U 盘失败：%1$s</string>
+    <string name="drive_release_failed">释放 U 盘失败：%1$s</string>
+    <string name="connecting">正在连接</string>
     <string name="disconnect">断开连接</string>
+    <string name="disconnecting">正在断开</string>
     <string name="connecting_to">正在连接 %1$s…</string>
     <string name="connected_to">已连接 %1$s</string>
     <string name="disconnected_from">已断开 %1$s</string>
     <string name="connection_failed">连接失败：%1$s</string>
+    <string name="disconnect_failed">断开失败：%1$s</string>
 
     <!-- USB 设备与接口类别名称 -->
     <string name="type_audio">音频设备</string>

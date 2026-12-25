@@ -2,44 +2,24 @@ package com.xinyi.app.usbbutler.ui.adapter
 
 import android.hardware.usb.UsbDevice
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.xinyi.app.usbbutler.R
+import com.xinyi.app.usbbutler.connection.UsbDeviceActionState
 import com.xinyi.app.usbbutler.databinding.ItemUsbDeviceBinding
 import com.xinyi.app.usbbutler.ui.formatter.UsbDeviceTextFormatter
 import com.xinyi.usbbutler.device.model.UsbDeviceId
-
-/**
- * USB 设备条目的连接操作状态
- *
- * @author 杨耿雷
- * @date 2026/12/23 11:08
- */
-enum class UsbDeviceActionState {
-    /**
-     * 尚未获得 USB 访问权限
-     */
-    NEEDS_PERMISSION,
-
-    /**
-     * 已授权，可发起连接
-     */
-    READY,
-
-    /**
-     * 连接已打开，可主动断开
-     */
-    CONNECTED
-}
 
 /**
  * USB 设备条目展示模型
  *
  * @property device 系统 USB 设备
  * @property hasPermission 当前 USB 访问权限
- * @property actionState 连接按钮的当前操作状态
+ * @property actionState 设备条目的当前操作状态
+ * @property isMassStorage 是否为 USB 存储设备
  *
  * @author 杨耿雷
  * @date 2026/12/23 11:03
@@ -47,19 +27,22 @@ enum class UsbDeviceActionState {
 data class UsbDeviceModel(
     val device: UsbDevice,
     val hasPermission: Boolean,
-    val actionState: UsbDeviceActionState
+    val actionState: UsbDeviceActionState,
+    val isMassStorage: Boolean
 )
 
 /**
  * USB 设备列表适配器
  *
  * @property onDeviceAction 设备主操作回调
+ * @property onDriveAction U 盘文件读写回调
  *
  * @author 杨耿雷
  * @date 2026/12/23 11:15
  */
 class UsbDeviceAdapter(
-    private val onDeviceAction: (UsbDeviceModel) -> Unit
+    private val onDeviceAction: (UsbDeviceModel) -> Unit,
+    private val onDriveAction: (UsbDevice) -> Unit
 ) : ListAdapter<UsbDeviceModel, UsbDeviceAdapter.DeviceViewHolder>(
     DeviceDiffCallback
 ) {
@@ -127,18 +110,34 @@ class UsbDeviceAdapter(
                 }
             )
 
-            binding.tvDeviceAction.text = context.getString(
-                when (item.actionState) {
-                    UsbDeviceActionState.NEEDS_PERMISSION -> R.string.request_permission
-                    UsbDeviceActionState.READY -> R.string.connect_device
-                    UsbDeviceActionState.CONNECTED -> R.string.disconnect
-                }
-            )
+            binding.tvDeviceAction.setText(actionLabel(item))
+            binding.tvDeviceAction.isEnabled = item.actionState != UsbDeviceActionState.OPENING &&
+                item.actionState != UsbDeviceActionState.RELEASING
 
             binding.tvDeviceAction.setOnClickListener {
                 onDeviceAction(item)
             }
+            binding.btnDriveSample.visibility = if (item.isMassStorage && item.actionState == UsbDeviceActionState.ACTIVE) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+            binding.btnDriveSample.setOnClickListener { onDriveAction(device) }
         }
+    }
+
+    /**
+     * 根据设备类别和会话状态选择操作文案
+     *
+     * @param item 当前设备条目
+     * @return 操作按钮的字符串资源
+     */
+    private fun actionLabel(item: UsbDeviceModel): Int = when (item.actionState) {
+        UsbDeviceActionState.NEEDS_PERMISSION -> R.string.request_permission
+        UsbDeviceActionState.READY -> if (item.isMassStorage) R.string.drive_takeover else R.string.connect_device
+        UsbDeviceActionState.OPENING -> if (item.isMassStorage) R.string.drive_taking_over else R.string.connecting
+        UsbDeviceActionState.ACTIVE -> if (item.isMassStorage) R.string.drive_release else R.string.disconnect
+        UsbDeviceActionState.RELEASING -> if (item.isMassStorage) R.string.drive_releasing else R.string.disconnecting
     }
 
     /**

@@ -7,14 +7,15 @@ import androidx.core.content.ContextCompat
 import com.gyf.immersionbar.ImmersionBar
 import com.xinyi.androidbasic.base.activity.BaseViewBindingActivity
 import com.xinyi.app.usbbutler.R
+import com.xinyi.app.usbbutler.connection.UsbDeviceActionState
+import com.xinyi.app.usbbutler.connection.UsbDeviceSessions
 import com.xinyi.app.usbbutler.databinding.ActivityMainBinding
-import com.xinyi.app.usbbutler.ui.adapter.UsbDeviceActionState
 import com.xinyi.app.usbbutler.ui.adapter.UsbDeviceAdapter
 import com.xinyi.app.usbbutler.ui.adapter.UsbDeviceModel
+import com.xinyi.app.usbbutler.ui.dialog.UsbDriveSampleDialog
 import com.xinyi.device.app.AppManager
 import com.xinyi.usbbutler.UsbButler
-import com.xinyi.usbbutler.connection.UsbConnection
-import com.xinyi.usbbutler.device.model.UsbDeviceId
+import com.xinyi.usbbutler.error.UsbException
 import com.xinyi.usbbutler.models.UsbResult
 import com.xinyi.usbbutler.monitor.event.UsbDeviceEvent
 import com.xinyi.usbbutler.monitor.listener.UsbDeviceChangeListener
@@ -32,12 +33,17 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
     /**
      * USB 设备列表适配器
      */
-    private val mDeviceAdapter = UsbDeviceAdapter(::handleDeviceAction)
+    private val mDeviceAdapter = UsbDeviceAdapter(::handleDeviceAction, ::showDriveSample)
 
     /**
-     * 按 USB 设备标识索引的已打开连接
+     * 当前显示的 U 盘文件读写弹窗
      */
-    private val mOpenConnections = mutableMapOf<UsbDeviceId, UsbConnection>()
+    private var mDriveDialog: UsbDriveSampleDialog? = null
+
+    /**
+     * 当前页面的 USB 连接与存储会话
+     */
+    private val mSessions = UsbDeviceSessions()
 
     /**
      * 返回示例页面布局
@@ -51,18 +57,37 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
      */
     private fun updateDeviceList(devices: List<UsbDevice> = UsbButler.devices()) {
         val items = devices.map { device ->
-            val deviceId = UsbDeviceId.from(device)
             val hasPermission = UsbButler.hasPermission(device)
             UsbDeviceModel(
                 device = device,
                 hasPermission = hasPermission,
-                actionState = resolveActionState(
-                    isConnected = deviceId in mOpenConnections,
-                    hasPermission = hasPermission
-                )
+                actionState = mSessions.actionState(device, hasPermission),
+                isMassStorage = UsbButler.isMassStorageDevice(device)
             )
         }
         renderDevices(items)
+    }
+
+    /**
+     * 打开指定设备的文件读写弹窗
+     *
+     * @param device 设备条目对应的 USB 存储设备
+     */
+    private fun showDriveSample(device: UsbDevice) {
+        if (mDriveDialog != null) {
+            return
+        }
+
+        val drive = mSessions.drive(device) ?: return
+        if (!UsbButler.isAttached(device) || !UsbButler.hasPermission(device)) {
+            updateDeviceList()
+            return
+        }
+
+        val dialog = UsbDriveSampleDialog(this, drive)
+        dialog.setOnDismissListener { mDriveDialog = null }
+        mDriveDialog = dialog
+        dialog.show()
     }
 
     /**
@@ -119,7 +144,8 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
     override fun onDevicesChanged(devices: List<UsbDevice>, events: List<UsbDeviceEvent>) {
         events.forEach { event ->
             if (event is UsbDeviceEvent.Detached) {
-                mOpenConnections.remove(UsbDeviceId.from(event.device))?.close()
+                dismissDriveDialog(event.device)
+                mSessions.detach(event.device)
             }
         }
         updateDeviceList(devices)
@@ -148,44 +174,23 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
     }
 
     /**
-     * 根据当前设备状态执行授权、连接或断开操作
+     * 根据当前设备状态申请权限、打开或释放会话
      *
      * @param item 用户选择的设备展示模型
      */
     private fun handleDeviceAction(item: UsbDeviceModel) {
         val device = item.device
-        val deviceId = UsbDeviceId.from(device)
         // 列表差异异步提交，点击前确认按钮展示的状态仍然有效
-        val currentState = resolveActionState(
-            isConnected = deviceId in mOpenConnections,
-            hasPermission = UsbButler.hasPermission(device)
-        )
+        val currentState = mSessions.actionState(device, UsbButler.hasPermission(device))
         if (item.actionState != currentState) {
             return
         }
 
         when (currentState) {
             UsbDeviceActionState.NEEDS_PERMISSION -> UsbButler.requestPermission(device, this)
-            UsbDeviceActionState.READY -> openConnection(device)
-            UsbDeviceActionState.CONNECTED -> closeConnection(device)
-        }
-    }
-
-    /**
-     * 根据访问权限和活动连接确定按钮状态
-     *
-     * @param isConnected 设备是否存在活动连接
-     * @param hasPermission 是否已经获得 USB 访问权限
-     * @return 当前连接操作状态
-     */
-    private fun resolveActionState(
-        isConnected: Boolean,
-        hasPermission: Boolean
-    ): UsbDeviceActionState {
-        return when {
-            isConnected -> UsbDeviceActionState.CONNECTED
-            hasPermission -> UsbDeviceActionState.READY
-            else -> UsbDeviceActionState.NEEDS_PERMISSION
+            UsbDeviceActionState.READY -> openSession(device, item.isMassStorage)
+            UsbDeviceActionState.ACTIVE -> releaseSession(device, item.isMassStorage)
+            UsbDeviceActionState.OPENING, UsbDeviceActionState.RELEASING -> Unit
         }
     }
 
@@ -212,47 +217,92 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
     }
 
     /**
-     * 打开已授权设备的连接
+     * 接管已授权的 U 盘或连接其他 USB 设备
      *
-     * @param device 需要打开的 USB 设备
+     * @param device 目标 USB 设备
+     * @param isMassStorage 目标设备是否为 USB 存储设备
      */
-    private fun openConnection(device: UsbDevice) {
-        showOperationResult(
-            getString(R.string.connecting_to, device.deviceName),
-            false
-        )
+    private fun openSession(device: UsbDevice, isMassStorage: Boolean) {
+        val pending = if (isMassStorage) {
+            getString(R.string.drive_taking_over)
+        } else {
+            getString(R.string.connecting_to, device.deviceName)
+        }
+        showOperationResult(pending, false)
 
-        try {
-            val connection = UsbButler.open(device)
-            mOpenConnections[connection.mDeviceId] = connection
+        mSessions.openSession(device) { result ->
             updateDeviceList()
-            showOperationResult(
-                getString(R.string.connected_to, device.deviceName),
-                false
+            result.fold(
+                onSuccess = {
+                    val message = if (isMassStorage) {
+                        getString(R.string.drive_taken_over)
+                    } else {
+                        getString(R.string.connected_to, device.deviceName)
+                    }
+                    showOperationResult(message, false)
+                },
+                onFailure = { error -> showOpenError(error, isMassStorage) }
             )
-        } catch (error: Exception) {
-            val reason = error.message ?: error.javaClass.simpleName
-            showOperationResult(
-                getString(R.string.connection_failed, reason),
-                true
+        }
+        updateDeviceList()
+    }
+
+    /**
+     * 释放 U 盘或断开其他 USB 设备
+     *
+     * @param device 目标 USB 设备
+     * @param isMassStorage 目标设备是否为 USB 存储设备
+     */
+    private fun releaseSession(device: UsbDevice, isMassStorage: Boolean) {
+        dismissDriveDialog(device)
+        mSessions.releaseSession(device) { result ->
+            updateDeviceList()
+            result.fold(
+                onSuccess = {
+                    val message = if (isMassStorage) {
+                        getString(R.string.drive_released)
+                    } else {
+                        getString(R.string.disconnected_from, device.deviceName)
+                    }
+                    showOperationResult(message, false)
+                },
+                onFailure = { error ->
+                    val reason = error.message ?: error.javaClass.simpleName
+                    val failed = if (isMassStorage) R.string.drive_release_failed else R.string.disconnect_failed
+                    showOperationResult(getString(failed, reason), true)
+                }
             )
+        }
+        updateDeviceList()
+    }
+
+    /**
+     * 关闭使用该设备存储会话的弹窗
+     *
+     * @param device 将断开或已经拔出的设备
+     */
+    private fun dismissDriveDialog(device: UsbDevice) {
+        val dialog = mDriveDialog ?: return
+        if (dialog.drive === mSessions.drive(device)) {
+            dialog.dismiss()
         }
     }
 
     /**
-     * 关闭指定设备的活动连接
+     * 显示 U 盘接管或 USB 设备连接失败的原因
      *
-     * @param device 需要断开连接的 USB 设备
+     * @param error 会话打开异常
+     * @param isMassStorage 目标设备是否为 USB 存储设备
      */
-    private fun closeConnection(device: UsbDevice) {
-        mOpenConnections.remove(UsbDeviceId.from(device))?.close()
-        updateDeviceList()
-        showOperationResult(
-            getString(
-                R.string.disconnected_from,
-                device.deviceName
-            ), false
-        )
+    private fun showOpenError(error: Throwable, isMassStorage: Boolean) {
+        val message = if (error is UsbException.StorageInterfaceBusy) {
+            getString(R.string.drive_interface_busy)
+        } else {
+            val reason = error.message ?: error.javaClass.simpleName
+            val failed = if (isMassStorage) R.string.drive_takeover_failed else R.string.connection_failed
+            getString(failed, reason)
+        }
+        showOperationResult(message, true)
     }
 
     /**
@@ -275,12 +325,25 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
         )
     }
 
+    /**
+     * 页面退到后台时关闭读写弹窗并释放 U 盘
+     */
+    override fun onStop() {
+        mDriveDialog?.dismiss()
+        mSessions.releaseDrives {
+            updateDeviceList()
+        }
+        if (UsbButler.isUsbHostSupported()) {
+            updateDeviceList()
+        }
+        super.onStop()
+    }
+
     override fun onDestroy() {
         UsbButler.unregisterDeviceChangeListener(this)
         UsbButler.unregisterPermissionListener(this)
 
-        mOpenConnections.values.forEach(UsbConnection::close)
-        mOpenConnections.clear()
+        mSessions.close()
         super.onDestroy()
     }
 }
