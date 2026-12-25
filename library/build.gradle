@@ -52,7 +52,7 @@ publishing {
         release(MavenPublication) {
             groupId = 'com.github.starseaway.usb-butler'
             artifactId = 'library'
-            version = providers.environmentVariable('VERSION').getOrElse('1.0')
+            version = providers.environmentVariable('VERSION').getOrElse('LOCAL-SNAPSHOT')
 
             afterEvaluate {
                 from components.release
