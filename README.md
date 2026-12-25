@@ -211,8 +211,8 @@ Android 8.0 以下的 `UsbRequest` 使用系统无超时的 `requestWait()`。
 
 #### 直接读写指定 U 盘（仅 FAT32）
 
-可用 `UsbButler.isMassStorageDevice(device)` 识别 USB 存储设备。
-该方法只识别 USB 设备类别。接口协议和文件系统在打开会话时检查。
+`UsbButler.isMassStorageDevice(device)` 仅检查设备或接口是否声明了大容量存储类别。
+打开存储会话时，库会检查存储接口及其端点，并识别 FAT32 分区。
 
 取得 USB 设备权限后，在工作线程调用 `UsbButler.takeOverDrive(device)`，
 接管 U 盘并访问首个可用的 FAT32 分区。`UsbButler.openDrive(device)` 同样仅支持 FAT32。
@@ -239,11 +239,13 @@ UsbButler.takeOverDrive(device).use { drive ->
 
 [Android USB 接口获取实现](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/jni/android_hardware_UsbDeviceConnection.cpp)
 
-在示例应用中，点击「接管 U 盘」成功后，再点击「文件读写」打开弹窗，即可将《世说新语》摘录写入固定路径，或读取已写入的文本。
+在示例应用中，点击「接管存储」成功后，再点击「文件读写」打开弹窗，
+即可将《世说新语》摘录写入固定路径，或读取已写入的文本。
 
 再次写入会覆盖同名文件。
 
-用完后，点击「释放 U 盘」。应用退到后台时也会自动释放。
+用完后，点击「释放存储」。应用退到后台时也会自动释放。
+上方提供下载的 1.1.0 示例 APK 中，这两个按钮分别显示为「接管 U 盘」和「释放 U 盘」。
 
 #### 访问用户授权的目录
 

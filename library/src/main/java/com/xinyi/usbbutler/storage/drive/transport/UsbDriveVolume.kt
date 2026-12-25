@@ -1,6 +1,9 @@
 package com.xinyi.usbbutler.storage.drive.transport
 
 import android.hardware.usb.UsbConstants
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbEndpoint
+import android.hardware.usb.UsbInterface
 import com.xinyi.usbbutler.connection.UsbConnection
 import com.xinyi.usbbutler.device.model.interfaces
 import com.xinyi.usbbutler.error.UsbException
@@ -24,6 +27,14 @@ internal object UsbDriveVolume {
     private const val BULK_ONLY_PROTOCOL = 0x50
 
     /**
+     * 检查设备是否提供直接读写所需的存储接口
+     *
+     * @param device 目标 USB 设备
+     * @return 是否存在支持的接口和端点
+     */
+    fun hasDriveInterface(device: UsbDevice): Boolean = findDriveInterface(device) != null
+
+    /**
      * 取得存储接口的独占访问权并打开首个可用 FAT32 分区
      *
      * @param connection 存储设备连接
@@ -31,25 +42,21 @@ internal object UsbDriveVolume {
      * @return 文件系统根目录
      */
     fun openRoot(connection: UsbConnection, force: Boolean): UsbFile {
-        val usbInterface = connection.device.interfaces.firstOrNull {
-            it.interfaceClass == UsbConstants.USB_CLASS_MASS_STORAGE &&
-                    it.interfaceSubclass == SCSI_SUBCLASS && it.interfaceProtocol == BULK_ONLY_PROTOCOL
-        } ?: throw UsbException.StorageAccess("No SCSI Bulk-Only mass storage interface")
-
-        val endpoints = (0 until usbInterface.endpointCount).map(usbInterface::getEndpoint)
-            .filter { it.type == UsbConstants.USB_ENDPOINT_XFER_BULK }
-        val input = endpoints.firstOrNull { it.direction == UsbConstants.USB_DIR_IN }
-            ?: throw UsbException.StorageAccess("No Bulk IN endpoint on mass storage interface")
-        val output = endpoints.firstOrNull { it.direction == UsbConstants.USB_DIR_OUT }
-            ?: throw UsbException.StorageAccess("No Bulk OUT endpoint on mass storage interface")
+        val driveInterface = findDriveInterface(connection.device)
+            ?: throw UsbException.StorageAccess("No SCSI Bulk-Only storage interface with Bulk IN and OUT endpoints")
 
         try {
-            connection.claimInterface(usbInterface, force)
+            connection.claimInterface(driveInterface.usbInterface, force)
         } catch (error: UsbException.InterfaceClaimFailed) {
             throw UsbException.StorageInterfaceBusy(connection.mDeviceId, error)
         }
 
-        val communication = UsbDriveCommunication(connection, usbInterface, input, output)
+        val communication = UsbDriveCommunication(
+            connection,
+            driveInterface.usbInterface,
+            driveInterface.input,
+            driveInterface.output
+        )
         val blockDevice = BlockDeviceDriverFactory.createBlockDevice(communication, 0)
         blockDevice.init()
 
@@ -59,4 +66,55 @@ internal object UsbDriveVolume {
         } ?: throw UsbException.StorageAccess("No supported FAT32 partition")
         return partition.fileSystem.rootDirectory
     }
+
+    /**
+     * 查找具备双向 Bulk 端点的 SCSI Bulk-Only 存储接口
+     *
+     * @param device 目标 USB 设备
+     * @return 第一个符合条件的接口，找不到时返回 null
+     */
+    private fun findDriveInterface(device: UsbDevice): DriveInterface? {
+        for (usbInterface in device.interfaces) {
+            val isMassStorage = usbInterface.interfaceClass == UsbConstants.USB_CLASS_MASS_STORAGE
+            val isScsi = usbInterface.interfaceSubclass == SCSI_SUBCLASS
+            val isBulkOnly = usbInterface.interfaceProtocol == BULK_ONLY_PROTOCOL
+            if (!isMassStorage || !isScsi || !isBulkOnly) {
+                continue
+            }
+
+            val input = findBulkEndpoint(usbInterface, UsbConstants.USB_DIR_IN) ?: continue
+            val output = findBulkEndpoint(usbInterface, UsbConstants.USB_DIR_OUT) ?: continue
+            return DriveInterface(usbInterface, input, output)
+        }
+        return null
+    }
+
+    /**
+     * 查找指定方向的 Bulk 端点
+     *
+     * @param usbInterface USB 存储接口
+     * @param direction 端点传输方向
+     * @return 符合条件的端点，找不到时返回 null
+     */
+    private fun findBulkEndpoint(usbInterface: UsbInterface, direction: Int): UsbEndpoint? {
+        return (0 until usbInterface.endpointCount).asSequence()
+            .map(usbInterface::getEndpoint)
+            .firstOrNull { it.type == UsbConstants.USB_ENDPOINT_XFER_BULK && it.direction == direction }
+    }
+
+    /**
+     * 用于直接存储读写的 USB 接口及端点
+     *
+     * @property usbInterface 大容量存储接口
+     * @property input Bulk IN 端点
+     * @property output Bulk OUT 端点
+     *
+     * @author 杨耿雷
+     * @date 2026/12/25 15:42
+     */
+    private class DriveInterface(
+        val usbInterface: UsbInterface,
+        val input: UsbEndpoint,
+        val output: UsbEndpoint
+    )
 }

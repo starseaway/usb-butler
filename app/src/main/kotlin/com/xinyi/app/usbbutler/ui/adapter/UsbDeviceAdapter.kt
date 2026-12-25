@@ -19,7 +19,7 @@ import com.xinyi.usbbutler.device.model.UsbDeviceId
  * @property device 系统 USB 设备
  * @property hasPermission 当前 USB 访问权限
  * @property actionState 设备条目的当前操作状态
- * @property isMassStorage 是否为 USB 存储设备
+ * @property hasDriveInterface 设备是否提供直接读写所需的存储接口
  *
  * @author 杨耿雷
  * @date 2026/12/23 11:03
@@ -28,7 +28,7 @@ data class UsbDeviceModel(
     val device: UsbDevice,
     val hasPermission: Boolean,
     val actionState: UsbDeviceActionState,
-    val isMassStorage: Boolean
+    val hasDriveInterface: Boolean
 )
 
 /**
@@ -117,7 +117,7 @@ class UsbDeviceAdapter(
             binding.tvDeviceAction.setOnClickListener {
                 onDeviceAction(item)
             }
-            binding.btnDriveSample.visibility = if (item.isMassStorage && item.actionState == UsbDeviceActionState.ACTIVE) {
+            binding.btnDriveSample.visibility = if (item.hasDriveInterface && item.actionState == UsbDeviceActionState.ACTIVE) {
                 View.VISIBLE
             } else {
                 View.GONE
@@ -134,10 +134,10 @@ class UsbDeviceAdapter(
      */
     private fun actionLabel(item: UsbDeviceModel): Int = when (item.actionState) {
         UsbDeviceActionState.NEEDS_PERMISSION -> R.string.request_permission
-        UsbDeviceActionState.READY -> if (item.isMassStorage) R.string.drive_takeover else R.string.connect_device
-        UsbDeviceActionState.OPENING -> if (item.isMassStorage) R.string.drive_taking_over else R.string.connecting
-        UsbDeviceActionState.ACTIVE -> if (item.isMassStorage) R.string.drive_release else R.string.disconnect
-        UsbDeviceActionState.RELEASING -> if (item.isMassStorage) R.string.drive_releasing else R.string.disconnecting
+        UsbDeviceActionState.READY -> if (item.hasDriveInterface) R.string.drive_takeover else R.string.connect_device
+        UsbDeviceActionState.OPENING -> if (item.hasDriveInterface) R.string.drive_taking_over else R.string.connecting
+        UsbDeviceActionState.ACTIVE -> if (item.hasDriveInterface) R.string.drive_release else R.string.disconnect
+        UsbDeviceActionState.RELEASING -> if (item.hasDriveInterface) R.string.drive_releasing else R.string.disconnecting
     }
 
     /**

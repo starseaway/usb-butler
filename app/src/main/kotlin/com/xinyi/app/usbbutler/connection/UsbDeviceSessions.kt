@@ -56,16 +56,16 @@ internal class UsbDeviceSessions {
      * 在工作线程连接 USB 外设或接管 U 盘
      *
      * @param device 目标设备
+     * @param hasDriveInterface 设备是否提供直接读写所需的存储接口
      * @param onComplete 主线程会话打开结果回调
      */
-    fun openSession(device: UsbDevice, onComplete: (Result<Unit>) -> Unit) {
+    fun openSession(device: UsbDevice, hasDriveInterface: Boolean, onComplete: (Result<Unit>) -> Unit) {
         val id = UsbDeviceId.from(device)
-        val isDrive = UsbButler.isMassStorageDevice(device)
-        val pending = Session(UsbDeviceActionState.OPENING, isDrive)
+        val pending = Session(UsbDeviceActionState.OPENING, hasDriveInterface)
         sessions[id] = pending
         thread(name = "UsbDemoOpen") {
             val result = runCatching {
-                if (isDrive) {
+                if (hasDriveInterface) {
                     UsbButler.takeOverDrive(device)
                 } else {
                     UsbButler.open(device)
@@ -82,7 +82,7 @@ internal class UsbDeviceSessions {
                 if (connection == null) {
                     sessions.remove(id)
                 } else {
-                    sessions[id] = Session(UsbDeviceActionState.ACTIVE, isDrive, connection)
+                    sessions[id] = Session(UsbDeviceActionState.ACTIVE, hasDriveInterface, connection)
                 }
                 onComplete(result.map { Unit })
             }

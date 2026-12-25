@@ -17,6 +17,7 @@ import com.xinyi.usbbutler.permission.UsbPermission
 import com.xinyi.usbbutler.permission.UsbPermissionListener
 import com.xinyi.usbbutler.storage.UsbStorageManager
 import com.xinyi.usbbutler.storage.drive.UsbDrive
+import com.xinyi.usbbutler.storage.drive.transport.UsbDriveVolume
 
 /**
  * USB 设备查询、监听、权限、连接和存储的统一入口
@@ -330,6 +331,17 @@ object UsbButler {
      */
     @JvmStatic
     fun isMassStorageDevice(device: UsbDevice): Boolean = UsbStorageManager.isMassStorageDevice(device)
+
+    /**
+     * 检查设备是否提供直接读写所需的 USB 存储接口
+     *
+     * 仅检查接口描述。FAT32 分区在打开存储会话时识别。
+     *
+     * @param device 目标 USB 设备
+     * @return 是否存在带 Bulk IN 和 Bulk OUT 端点的 SCSI Bulk-Only 存储接口
+     */
+    @JvmStatic
+    fun hasDriveInterface(device: UsbDevice): Boolean = UsbDriveVolume.hasDriveInterface(device)
 
     /**
      * 获取存储卷与 SAF 文件管理器

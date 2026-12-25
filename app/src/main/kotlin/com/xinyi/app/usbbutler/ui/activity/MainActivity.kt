@@ -62,7 +62,7 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
                 device = device,
                 hasPermission = hasPermission,
                 actionState = mSessions.actionState(device, hasPermission),
-                isMassStorage = UsbButler.isMassStorageDevice(device)
+                hasDriveInterface = UsbButler.hasDriveInterface(device)
             )
         }
         renderDevices(items)
@@ -188,8 +188,8 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
 
         when (currentState) {
             UsbDeviceActionState.NEEDS_PERMISSION -> UsbButler.requestPermission(device, this)
-            UsbDeviceActionState.READY -> openSession(device, item.isMassStorage)
-            UsbDeviceActionState.ACTIVE -> releaseSession(device, item.isMassStorage)
+            UsbDeviceActionState.READY -> openSession(device, item.hasDriveInterface)
+            UsbDeviceActionState.ACTIVE -> releaseSession(device, item.hasDriveInterface)
             UsbDeviceActionState.OPENING, UsbDeviceActionState.RELEASING -> Unit
         }
     }
@@ -220,28 +220,28 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
      * 接管已授权的 U 盘或连接其他 USB 设备
      *
      * @param device 目标 USB 设备
-     * @param isMassStorage 目标设备是否为 USB 存储设备
+     * @param hasDriveInterface 设备是否提供直接读写所需的存储接口
      */
-    private fun openSession(device: UsbDevice, isMassStorage: Boolean) {
-        val pending = if (isMassStorage) {
+    private fun openSession(device: UsbDevice, hasDriveInterface: Boolean) {
+        val pending = if (hasDriveInterface) {
             getString(R.string.drive_taking_over)
         } else {
             getString(R.string.connecting_to, device.deviceName)
         }
         showOperationResult(pending, false)
 
-        mSessions.openSession(device) { result ->
+        mSessions.openSession(device, hasDriveInterface) { result ->
             updateDeviceList()
             result.fold(
                 onSuccess = {
-                    val message = if (isMassStorage) {
+                    val message = if (hasDriveInterface) {
                         getString(R.string.drive_taken_over)
                     } else {
                         getString(R.string.connected_to, device.deviceName)
                     }
                     showOperationResult(message, false)
                 },
-                onFailure = { error -> showOpenError(error, isMassStorage) }
+                onFailure = { error -> showOpenError(error, hasDriveInterface) }
             )
         }
         updateDeviceList()
@@ -251,15 +251,15 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
      * 释放 U 盘或断开其他 USB 设备
      *
      * @param device 目标 USB 设备
-     * @param isMassStorage 目标设备是否为 USB 存储设备
+     * @param hasDriveInterface 设备是否提供直接读写所需的存储接口
      */
-    private fun releaseSession(device: UsbDevice, isMassStorage: Boolean) {
+    private fun releaseSession(device: UsbDevice, hasDriveInterface: Boolean) {
         dismissDriveDialog(device)
         mSessions.releaseSession(device) { result ->
             updateDeviceList()
             result.fold(
                 onSuccess = {
-                    val message = if (isMassStorage) {
+                    val message = if (hasDriveInterface) {
                         getString(R.string.drive_released)
                     } else {
                         getString(R.string.disconnected_from, device.deviceName)
@@ -268,7 +268,7 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
                 },
                 onFailure = { error ->
                     val reason = error.message ?: error.javaClass.simpleName
-                    val failed = if (isMassStorage) R.string.drive_release_failed else R.string.disconnect_failed
+                    val failed = if (hasDriveInterface) R.string.drive_release_failed else R.string.disconnect_failed
                     showOperationResult(getString(failed, reason), true)
                 }
             )
@@ -292,14 +292,14 @@ class MainActivity : BaseViewBindingActivity<ActivityMainBinding>(),
      * 显示 U 盘接管或 USB 设备连接失败的原因
      *
      * @param error 会话打开异常
-     * @param isMassStorage 目标设备是否为 USB 存储设备
+     * @param hasDriveInterface 设备是否提供直接读写所需的存储接口
      */
-    private fun showOpenError(error: Throwable, isMassStorage: Boolean) {
+    private fun showOpenError(error: Throwable, hasDriveInterface: Boolean) {
         val message = if (error is UsbException.StorageInterfaceBusy) {
             getString(R.string.drive_interface_busy)
         } else {
             val reason = error.message ?: error.javaClass.simpleName
-            val failed = if (isMassStorage) R.string.drive_takeover_failed else R.string.connection_failed
+            val failed = if (hasDriveInterface) R.string.drive_takeover_failed else R.string.connection_failed
             getString(failed, reason)
         }
         showOperationResult(message, true)

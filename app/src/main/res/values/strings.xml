@@ -26,14 +26,14 @@
     <string name="drive_close">关闭</string>
     <string name="drive_write">写入文本</string>
     <string name="drive_read">读取文本</string>
-    <string name="drive_sample_running">正在访问 U 盘…</string>
+    <string name="drive_sample_running">正在读写文件…</string>
     <string name="drive_write_done">已写入 %1$d 字节</string>
     <string name="drive_read_done">已读回 %1$d 字节</string>
-    <string name="drive_sample_failed">U 盘文件读写失败：%1$s</string>
+    <string name="drive_sample_failed">文件读写失败：%1$s</string>
 
     <!-- 设备条目信息与访问权限 -->
     <string name="vid_pid_format">VID %1$04X  ·  PID %2$04X</string>
-    <string name="device_meta_format">设备类型：%1$s  ·  接口：%2$d 个</string>
+    <string name="device_meta_format">USB 类别：%1$s  ·  USB 接口：%2$d 个</string>
     <string name="permission_granted">USB 访问权限已授予</string>
     <string name="permission_required">需要 USB 访问权限</string>
     <string name="request_permission">申请 USB 权限</string>
@@ -41,15 +41,15 @@
 
     <!-- 设备连接操作与结果反馈 -->
     <string name="connect_device">连接设备</string>
-    <string name="drive_takeover">接管 U 盘</string>
+    <string name="drive_takeover">接管存储</string>
     <string name="drive_taking_over">正在接管</string>
-    <string name="drive_taken_over">已接管 U 盘</string>
-    <string name="drive_release">释放 U 盘</string>
+    <string name="drive_taken_over">已接管存储</string>
+    <string name="drive_release">释放存储</string>
     <string name="drive_releasing">正在释放</string>
-    <string name="drive_released">已释放 U 盘</string>
-    <string name="drive_interface_busy">多次尝试后仍无法取得 U 盘接口。如果另一应用正在使用该盘，请先在那个应用中释放 U 盘，再重试。</string>
-    <string name="drive_takeover_failed">接管 U 盘失败：%1$s</string>
-    <string name="drive_release_failed">释放 U 盘失败：%1$s</string>
+    <string name="drive_released">已释放存储</string>
+    <string name="drive_interface_busy">多次尝试后仍无法取得存储接口。如果另一应用正在使用该接口，请先在那个应用中释放，再重试。</string>
+    <string name="drive_takeover_failed">接管存储失败：%1$s</string>
+    <string name="drive_release_failed">释放存储失败：%1$s</string>
     <string name="connecting">正在连接</string>
     <string name="disconnect">断开连接</string>
     <string name="disconnecting">正在断开</string>
@@ -66,7 +66,7 @@
     <string name="type_physical">物理设备</string>
     <string name="type_image">图像设备</string>
     <string name="type_printer">打印设备</string>
-    <string name="type_storage">存储设备</string>
+    <string name="type_storage">大容量存储</string>
     <string name="type_hub">USB 集线器</string>
     <string name="type_cdc_data">CDC 数据设备</string>
     <string name="type_smart_card">智能卡设备</string>
