@@ -1,13 +1,17 @@
 package com.xinyi.usbbutler.storage.drive
 
+import com.xinyi.usbbutler.callback.UsbChangeListener
 import com.xinyi.usbbutler.connection.UsbConnection
 import com.xinyi.usbbutler.error.UsbException
 import com.xinyi.usbbutler.storage.drive.transport.UsbDriveVolume
+import com.xinyi.usbbutler.storage.model.StorageTransferProgress
 import me.jahnen.libaums.core.fs.UsbFile
 import me.jahnen.libaums.core.fs.UsbFileInputStream
 import me.jahnen.libaums.core.fs.UsbFileOutputStream
 import java.io.Closeable
+import java.io.EOFException
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * 一次 FAT32 文件访问会话
@@ -32,6 +36,12 @@ class UsbDrive private constructor(
 
         /** 本次获取接口失败后，下一次尝试前的等待时间（毫秒） */
         private const val TAKEOVER_RETRY_DELAY_MILLIS = 250L
+
+        /** 文件写入分块大小，单位字节 */
+        private const val WRITE_CHUNK_SIZE = 64 * 1024
+
+        /** FAT32 单个文件允许的最大字节数 */
+        private const val MAX_FILE_SIZE = 0xFFFF_FFFFL
 
         /**
          * 接管存储接口并打开 FAT32 会话
@@ -113,10 +123,43 @@ class UsbDrive private constructor(
      *
      * @param path 文件路径，缺失的父目录会自动创建
      * @param data 待写入字节
+     * @param onProgress 分块写入进度，在调用线程回调；完成进度在文件关闭后通知
      */
+    @JvmOverloads
+    @Throws(UsbException::class)
+    fun write(
+        path: String,
+        data: ByteArray,
+        onProgress: UsbChangeListener<StorageTransferProgress>? = null
+    ) {
+        data.inputStream().use { input ->
+            write(path, input, data.size.toLong(), onProgress)
+        }
+    }
+
+    /**
+     * 将输入流分块写入 U 盘文件
+     *
+     * 从输入流当前位置读取指定字节数，输入流由调用方关闭。
+     * 写入失败时会尝试删除本次新建的不完整文件，已有同名文件按覆盖写入处理。
+     *
+     * @param path 文件路径，缺失的父目录会自动创建
+     * @param input 待读取的输入流
+     * @param totalBytes 要写入的字节数，范围为 0 到 FAT32 单文件大小上限
+     * @param onProgress 分块写入进度，在调用线程回调；完成进度在文件关闭后通知
+     */
+    @JvmOverloads
     @Synchronized
     @Throws(UsbException::class)
-    fun write(path: String, data: ByteArray) {
+    fun write(
+        path: String,
+        input: InputStream,
+        totalBytes: Long,
+        onProgress: UsbChangeListener<StorageTransferProgress>? = null
+    ) {
+        require(totalBytes in 0L..MAX_FILE_SIZE) {
+            "File size is outside the FAT32 limit: $totalBytes"
+        }
         val parts = pathParts(path)
         access(path) {
             var directory = root
@@ -129,15 +172,59 @@ class UsbDrive private constructor(
             }
 
             val name = parts.last()
-            val file = directory.search(name) ?: directory.createFile(name)
+            val existingFile = directory.search(name)
+            val file = existingFile ?: directory.createFile(name)
             if (file.isDirectory) {
                 throw UsbException.StorageAccess("Path is a directory: $path")
             }
-            UsbFileOutputStream(file).use {
-                file.length = data.size.toLong()
-                if (data.isNotEmpty()) {
-                    it.write(data)
+
+            try {
+                UsbFileOutputStream(file).use { output ->
+                    file.length = totalBytes
+                    writeChunks(input, output, totalBytes, onProgress)
                 }
+            } catch (error: Exception) {
+                if (existingFile == null) {
+                    runCatching { file.delete() }.onFailure(error::addSuppressed)
+                }
+                throw error
+            }
+        }
+
+        // 关闭输出流会刷盘，成功后才通知调用方文件已写完。
+        onProgress?.onChanged(StorageTransferProgress(totalBytes, totalBytes))
+    }
+
+    /**
+     * 分块复制指定长度的文件内容
+     *
+     * @param input 文件内容输入流
+     * @param output U 盘文件输出流
+     * @param totalBytes 待写入的字节数
+     * @param onProgress 分块进度回调
+     */
+    private fun writeChunks(
+        input: InputStream,
+        output: UsbFileOutputStream,
+        totalBytes: Long,
+        onProgress: UsbChangeListener<StorageTransferProgress>?
+    ) {
+        val buffer = ByteArray(minOf(WRITE_CHUNK_SIZE.toLong(), totalBytes).toInt())
+        var written = 0L
+        while (written < totalBytes) {
+            val remaining = minOf(buffer.size.toLong(), totalBytes - written).toInt()
+            val count = input.read(buffer, 0, remaining)
+            if (count < 0) {
+                throw EOFException("Expected $totalBytes bytes, received $written")
+            }
+            if (count == 0) {
+                throw IOException("Input stream did not return any data")
+            }
+
+            output.write(buffer, 0, count)
+            written += count
+            if (written < totalBytes) {
+                onProgress?.onChanged(StorageTransferProgress(written, totalBytes))
             }
         }
     }

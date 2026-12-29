@@ -4,7 +4,7 @@
   <img src="usb-butler-logo.svg" width="500" alt="UsbButler 项目标识">
 </div>
 
-![Version](https://img.shields.io/badge/version-1.1.1-blue)
+![Version](https://img.shields.io/badge/version-1.2.0-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 ![API](https://img.shields.io/badge/API-19%2B-brightgreen)
 
@@ -87,11 +87,11 @@ maven { url = uri("https://jitpack.io") }
 在 `build.gradle`（Module 级）中添加依赖：
 
 ```groovy
-implementation 'com.github.starseaway:usb-butler:1.1.1'
+implementation 'com.github.starseaway:usb-butler:1.2.0'
 ```
 
 ```kotlin
-implementation("com.github.starseaway:usb-butler:1.1.1")
+implementation("com.github.starseaway:usb-butler:1.2.0")
 ```
 
 ### 3. 初始化
@@ -229,6 +229,20 @@ UsbButler.takeOverDrive(device).use { drive ->
 
 写入时会自动创建缺失的父目录并覆盖同名文件。
 离开 `use` 代码块时，库会关闭会话并释放存储接口。
+
+需要显示写入进度时，可以传入回调。
+回调在写入线程执行，最后一次回调在文件关闭并刷盘成功后通知。
+
+```kotlin
+UsbButler.takeOverDrive(device).use { drive ->
+    drive.write("/UsbButler/report.csv", csvBytes) { progress ->
+        onWriteProgress(progress.bytesCopied, progress.totalBytes)
+    }
+}
+```
+
+导出较大文件时，可以使用 `write(path, input, totalBytes, onProgress)` 分块写入。
+调用方提供待写入的字节数并负责关闭输入流。
 
 接管前请确认系统已停止读写该盘。接管允许在必要时断开内核存储驱动。
 
