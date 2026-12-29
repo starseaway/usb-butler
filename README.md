@@ -34,9 +34,9 @@ UsbButler 是一个 Android USB 设备管理与通信库。
 - **设备通信**　支持接口声明与释放、设备配置切换，以及 Bulk、Control 和基于 `UsbRequest` 的 Bulk / Interrupt 传输。
 - **存储访问**　直接读写 FAT32 分区，也可以监听可移除存储卷，通过系统授权的目录读写、复制、移动、导入和导出文件。
 
-### 示例应用
+### 示例应用（1.2.0）
 
-[下载 UsbButler 1.1.0 示例 APK](app/release/app-release.apk?raw=true)
+[下载已签名的示例 APK](app/release/app-release.apk?raw=true)
 
 示例展示了接管 FAT32 U 盘、写入《世说新语》摘录并读回文本的过程。
 
@@ -259,7 +259,7 @@ UsbButler.takeOverDrive(device).use { drive ->
 再次写入会覆盖同名文件。
 
 用完后，点击「释放存储」。应用退到后台时也会自动释放。
-上方提供下载的 1.1.0 示例 APK 中，这两个按钮分别显示为「接管 U 盘」和「释放 U 盘」。
+旧版示例中的「接管 U 盘」和「释放 U 盘」分别对应「接管存储」和「释放存储」。
 
 #### 访问用户授权的目录
 
