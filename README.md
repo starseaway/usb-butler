@@ -4,7 +4,7 @@
   <img src="usb-butler-logo.svg" width="500" alt="UsbButler 项目标识">
 </div>
 
-![Version](https://img.shields.io/badge/version-1.2.0-blue)
+![Version](https://img.shields.io/badge/version-1.3.0-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 ![API](https://img.shields.io/badge/API-19%2B-brightgreen)
 
@@ -32,11 +32,11 @@ UsbButler 是一个 Android USB 设备管理与通信库。
 - **插拔监听**　返回初始设备列表及后续插拔变化，支持多个监听器各自设置过滤条件，让每个监听器只关注自己关心的设备。
 - **权限申请**　按需向系统申请某个 USB 设备的访问权限。同一设备的待处理申请共用一次系统授权，结果在主线程回调。
 - **设备通信**　支持接口声明与释放、设备配置切换，以及 Bulk、Control 和基于 `UsbRequest` 的 Bulk / Interrupt 传输。
-- **存储访问**　直接读写 FAT32 分区，也可以监听可移除存储卷，通过系统授权的目录读写、复制、移动、导入和导出文件。
+- **存储访问**　支持 FAT32 目录查询、分块读写、传输进度和取消，也可以监听可移除存储卷，通过系统授权的目录读写、复制、移动、导入和导出文件。
 
-### 示例应用（1.2.0）
+### 示例工程（1.3.0）
 
-[下载已签名的示例 APK](app/release/app-release.apk?raw=true)
+[下载已签名的示例 APK（1.1.0）](app/release/app-release.apk?raw=true)
 
 示例展示了接管 FAT32 U 盘、写入《世说新语》摘录并读回文本的过程。
 
@@ -87,11 +87,11 @@ maven { url = uri("https://jitpack.io") }
 在 `build.gradle`（Module 级）中添加依赖：
 
 ```groovy
-implementation 'com.github.starseaway:usb-butler:1.2.0'
+implementation 'com.github.starseaway:usb-butler:1.3.0'
 ```
 
 ```kotlin
-implementation("com.github.starseaway:usb-butler:1.2.0")
+implementation("com.github.starseaway:usb-butler:1.3.0")
 ```
 
 ### 3. 初始化
@@ -230,19 +230,55 @@ UsbButler.takeOverDrive(device).use { drive ->
 写入时会自动创建缺失的父目录并覆盖同名文件。
 离开 `use` 代码块时，库会关闭会话并释放存储接口。
 
-需要显示写入进度时，可以传入回调。
-回调在写入线程执行，最后一次回调在文件关闭并刷盘成功后通知。
+##### 查询文件和目录
+
+`exists(path)` 检查路径是否存在，`find(path)` 返回文件或目录信息，路径不存在时返回 `null`。
+`list()` 列出根目录，`list(path)` 列出指定目录下的直接子项。
 
 ```kotlin
 UsbButler.takeOverDrive(device).use { drive ->
-    drive.write("/UsbButler/report.csv", csvBytes) { progress ->
-        onWriteProgress(progress.bytesCopied, progress.totalBytes)
+    val files = drive.list("reports").filterNot { it.isDirectory }
+    files.forEach { file ->
+        println("${file.path} (${file.size} bytes)")
     }
 }
 ```
 
-导出较大文件时，可以使用 `write(path, input, totalBytes, onProgress)` 分块写入。
-调用方提供待写入的字节数并负责关闭输入流。
+`UsbFileInfo` 包含名称、路径、字节数、目录标识和最后修改时间。关闭会话后仍可使用这些信息。
+
+##### 分块读写与取消
+
+大文件通过流分块传输，每块最多 64 KiB。调用方负责关闭传入的流。
+
+```kotlin
+val signal = CancellationSignal()
+
+UsbButler.takeOverDrive(device).use { drive ->
+    target.outputStream().buffered().use { output ->
+        drive.read("reports/data.csv", output, signal) { progress ->
+            onReadProgress(progress.bytesCopied, progress.totalBytes)
+        }
+    }
+}
+```
+
+写入时传入要复制的字节数，字节数组和输入流均支持进度回调。
+
+```kotlin
+UsbButler.takeOverDrive(device).use { drive ->
+    source.inputStream().use { input ->
+        drive.write("reports/data.csv", input, input.channel.size()) { progress ->
+            onWriteProgress(progress.bytesCopied, progress.totalBytes)
+        }
+    }
+}
+```
+
+- **进度**　在工作线程按实际传输字节数回调。读取在目标流刷新后通知完成，写入在 U 盘文件关闭后通知完成。
+- **取消**　在进度回调参数前传入 `android.os.CancellationSignal`，取消按钮调用 `signal.cancel()`。传输在分块边界抛出 `OperationCanceledException`，每次任务使用新的信号。
+- **中断处理**　读取时建议先保存到本地临时文件，成功后再改名。写入取消或失败时，框架会尝试删除本次新建的文件。覆盖同名文件时可能留下已写入的部分内容。
+
+##### 接管与释放
 
 接管前请确认系统已停止读写该盘。接管允许在必要时断开内核存储驱动。
 

@@ -50,8 +50,8 @@ android {
 publishing {
     publications {
         release(MavenPublication) {
-            groupId = 'com.github.starseaway.usb-butler'
-            artifactId = 'library'
+            groupId = 'com.github.starseaway'
+            artifactId = 'usb-butler'
             version = providers.environmentVariable('VERSION').getOrElse('LOCAL-SNAPSHOT')
 
             afterEvaluate {
@@ -63,6 +63,6 @@ publishing {
 
 dependencies {
     implementation libs.androidx.core.runtime
-    implementation libs.androidx.documentfile
-    implementation libs.libaums.core
+    api libs.androidx.documentfile
+    api libs.libaums.core
 }
